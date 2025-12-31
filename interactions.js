@@ -13,6 +13,7 @@ Object.assign(ETMembershipSystem.prototype, {
         this.renderGenderChart();
         this.startDashboardUpdates();
         this.setupResponsiveDashboard();
+        this.setupNavigationHandlers();
     },
 
     /**
@@ -110,6 +111,112 @@ Object.assign(ETMembershipSystem.prototype, {
         this.setupMemberSearch();
         this.setupMemberFilters();
         this.setupMemberActions();
+        this.setupNavigationHandlers();
+    },
+
+    /**
+     * Setup navigation event handlers
+     */
+    setupNavigationHandlers() {
+        // Handle navigation link clicks with better event handling
+        document.addEventListener('click', (e) => {
+            // Handle hamburger menu navigation links
+            if (e.target.matches('.nav-link') || e.target.closest('.nav-link')) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const navLink = e.target.matches('.nav-link') ? e.target : e.target.closest('.nav-link');
+                const page = navLink.getAttribute('data-page');
+                
+                console.log('Navigation clicked:', page); // Debug log
+                
+                if (page && page !== this.currentPage) {
+                    // Add visual feedback
+                    navLink.style.backgroundColor = 'rgba(255, 255, 255, 0.3)';
+                    
+                    // Add haptic feedback
+                    if ('vibrate' in navigator) {
+                        navigator.vibrate(50);
+                    }
+                    
+                    // Close mobile menu and navigate
+                    setTimeout(() => {
+                        this.closeMobileMenu();
+                        this.navigateTo(page);
+                        navLink.style.backgroundColor = '';
+                    }, 150);
+                }
+                return false;
+            }
+
+            // Handle mobile action buttons with enhanced functionality
+            if (e.target.matches('.mobile-action-btn') || e.target.closest('.mobile-action-btn')) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const actionBtn = e.target.matches('.mobile-action-btn') ? e.target : e.target.closest('.mobile-action-btn');
+                
+                // Add visual feedback with enhanced animation
+                actionBtn.style.transform = 'scale(0.9) translateY(-2px)';
+                actionBtn.style.boxShadow = '0 4px 15px rgba(0, 0, 0, 0.4)';
+                
+                // Add haptic feedback
+                if ('vibrate' in navigator) {
+                    navigator.vibrate(50);
+                }
+                
+                // Reset visual feedback and execute action
+                setTimeout(() => {
+                    actionBtn.style.transform = '';
+                    actionBtn.style.boxShadow = '';
+                    
+                    // Execute the button's onclick function if it exists
+                    if (actionBtn.onclick) {
+                        actionBtn.onclick();
+                    }
+                }, 150);
+                
+                return false;
+            }
+
+            // Close mobile member modal when clicking outside
+            if (e.target.matches('.mobile-member-modal')) {
+                this.closeMobileMemberModal();
+            }
+        }, true); // Use capture phase for better event handling
+
+        // Handle touch events specifically for navigation and action buttons
+        document.addEventListener('touchstart', (e) => {
+            if (e.target.matches('.nav-link') || e.target.closest('.nav-link')) {
+                const navLink = e.target.matches('.nav-link') ? e.target : e.target.closest('.nav-link');
+                navLink.style.backgroundColor = 'rgba(255, 255, 255, 0.2)';
+                navLink.style.transform = 'translateX(8px) scale(0.98)';
+            }
+            
+            if (e.target.matches('.mobile-action-btn') || e.target.closest('.mobile-action-btn')) {
+                const actionBtn = e.target.matches('.mobile-action-btn') ? e.target : e.target.closest('.mobile-action-btn');
+                actionBtn.style.transform = 'scale(0.9)';
+                actionBtn.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.3)';
+            }
+        }, { passive: true });
+
+        document.addEventListener('touchend', (e) => {
+            if (e.target.matches('.nav-link') || e.target.closest('.nav-link')) {
+                const navLink = e.target.matches('.nav-link') ? e.target : e.target.closest('.nav-link');
+                setTimeout(() => {
+                    navLink.style.backgroundColor = '';
+                    navLink.style.transform = '';
+                }, 200);
+            }
+            
+            if (e.target.matches('.mobile-action-btn') || e.target.closest('.mobile-action-btn')) {
+                const actionBtn = e.target.matches('.mobile-action-btn') ? e.target : e.target.closest('.mobile-action-btn');
+                setTimeout(() => {
+                    actionBtn.style.transform = '';
+                    actionBtn.style.boxShadow = '';
+                }, 200);
+            }
+        }, { passive: true });
     },
 
     /**
@@ -197,6 +304,27 @@ Object.assign(ETMembershipSystem.prototype, {
     setupMemberActions() {
         // Add event delegation for dynamically created buttons
         document.addEventListener('click', (e) => {
+            // Handle navigation clicks from hamburger menu
+            if (e.target.matches('.nav-link') || e.target.closest('.nav-link')) {
+                e.preventDefault();
+                const navLink = e.target.matches('.nav-link') ? e.target : e.target.closest('.nav-link');
+                const page = navLink.getAttribute('data-page');
+                
+                if (page && page !== this.currentPage) {
+                    // Add haptic feedback
+                    if ('vibrate' in navigator) {
+                        navigator.vibrate(50);
+                    }
+                    
+                    // Close mobile menu first
+                    this.closeMobileMenu();
+                    
+                    // Navigate to page
+                    this.navigateTo(page);
+                }
+                return;
+            }
+            
             // Handle member actions
             if (e.target.matches('[onclick*="viewMember"]') || e.target.closest('[onclick*="viewMember"]')) {
                 e.preventDefault();
@@ -223,29 +351,75 @@ Object.assign(ETMembershipSystem.prototype, {
             }
             
             // Close mobile navigation when clicking outside
-            if (!e.target.matches('.mobile-menu-toggle') && !e.target.closest('.navbar-nav')) {
-                document.querySelectorAll('.navbar-nav.show').forEach(nav => {
-                    nav.classList.remove('show');
-                });
+            if (!e.target.matches('.mobile-menu-toggle') && 
+                !e.target.closest('.navbar-nav') && 
+                !e.target.closest('.mobile-user-section')) {
+                this.closeMobileMenu();
             }
         });
 
-        // Handle touch events for better mobile experience
+        // Enhanced touch events for better mobile experience
         document.addEventListener('touchstart', (e) => {
-            // Add touch feedback for buttons
-            if (e.target.matches('.btn') || e.target.closest('.btn')) {
-                const button = e.target.matches('.btn') ? e.target : e.target.closest('.btn');
-                button.style.transform = 'scale(0.95)';
+            // Add touch feedback for buttons and navigation items
+            if (e.target.matches('.btn') || e.target.closest('.btn') || 
+                e.target.matches('.bottom-nav-item') || e.target.closest('.bottom-nav-item') ||
+                e.target.matches('.mobile-menu-toggle') || e.target.closest('.mobile-menu-toggle') ||
+                e.target.matches('.nav-link') || e.target.closest('.nav-link') ||
+                e.target.matches('.action-menu-btn') || e.target.closest('.action-menu-btn') ||
+                e.target.matches('.action-item') || e.target.closest('.action-item')) {
+                
+                const element = e.target.matches('.btn, .bottom-nav-item, .mobile-menu-toggle, .nav-link, .action-menu-btn, .action-item') ? 
+                    e.target : e.target.closest('.btn, .bottom-nav-item, .mobile-menu-toggle, .nav-link, .action-menu-btn, .action-item');
+                
+                // Enhanced touch feedback
+                element.style.transform = 'scale(0.95)';
+                element.style.opacity = '0.8';
+                element.style.transition = 'all 0.1s ease';
+                
+                // Special handling for mobile action buttons
+                if (element.matches('.mobile-action-btn')) {
+                    element.style.transform = 'scale(0.9) translateY(-2px)';
+                    element.style.boxShadow = '0 4px 15px rgba(0, 0, 0, 0.4)';
+                }
             }
         });
 
         document.addEventListener('touchend', (e) => {
             // Remove touch feedback
-            if (e.target.matches('.btn') || e.target.closest('.btn')) {
-                const button = e.target.matches('.btn') ? e.target : e.target.closest('.btn');
+            if (e.target.matches('.btn') || e.target.closest('.btn') || 
+                e.target.matches('.bottom-nav-item') || e.target.closest('.bottom-nav-item') ||
+                e.target.matches('.mobile-menu-toggle') || e.target.closest('.mobile-menu-toggle') ||
+                e.target.matches('.nav-link') || e.target.closest('.nav-link') ||
+                e.target.matches('.action-menu-btn') || e.target.closest('.action-menu-btn') ||
+                e.target.matches('.action-item') || e.target.closest('.action-item')) {
+                
+                const element = e.target.matches('.btn, .bottom-nav-item, .mobile-menu-toggle, .nav-link, .action-menu-btn, .action-item') ? 
+                    e.target : e.target.closest('.btn, .bottom-nav-item, .mobile-menu-toggle, .nav-link, .action-menu-btn, .action-item');
+                
                 setTimeout(() => {
-                    button.style.transform = '';
+                    element.style.transform = '';
+                    element.style.opacity = '';
+                    element.style.boxShadow = '';
+                    element.style.transition = '';
                 }, 150);
+            }
+        });
+
+        // Handle bottom navigation clicks
+        document.addEventListener('click', (e) => {
+            if (e.target.matches('.bottom-nav-item') || e.target.closest('.bottom-nav-item')) {
+                e.preventDefault();
+                const navItem = e.target.matches('.bottom-nav-item') ? e.target : e.target.closest('.bottom-nav-item');
+                const page = navItem.getAttribute('data-page');
+                
+                // Add haptic feedback on mobile devices
+                if ('vibrate' in navigator) {
+                    navigator.vibrate(50); // Short vibration
+                }
+                
+                if (page && page !== this.currentPage) {
+                    this.navigateTo(page);
+                }
             }
         });
     },
@@ -490,6 +664,7 @@ Object.assign(ETMembershipSystem.prototype, {
     initializeMemberForm(member = null) {
         this.setupFormValidation();
         this.setupAutoSave();
+        this.setupNavigationHandlers();
         
         // Pre-fill form if editing
         if (member) {

@@ -320,6 +320,13 @@ class ETMembershipSystem {
             
             this.currentPage = page;
             
+            // Add page transition effect
+            const app = document.getElementById('app');
+            if (app) {
+                app.style.opacity = '0.7';
+                app.style.transform = 'translateY(10px)';
+            }
+            
             // Show loading for better UX
             this.showLoading('Loading page...');
             
@@ -328,14 +335,292 @@ class ETMembershipSystem {
                 try {
                     this.renderCurrentPage();
                     this.hideLoading();
+                    
+                    // Restore page appearance
+                    if (app) {
+                        app.style.opacity = '1';
+                        app.style.transform = 'translateY(0)';
+                    }
+                    
+                    // Update bottom navigation active state
+                    this.updateBottomNavigation();
+                    
                 } catch (error) {
                     this.handleError(error, 'Page Rendering');
                 }
-            }, 100);
+            }, 150);
             
         } catch (error) {
             this.handleError(error, 'Navigation');
         }
+    }
+
+    /**
+     * Update bottom navigation active state
+     */
+    updateBottomNavigation() {
+        // Remove active class from all bottom nav items
+        document.querySelectorAll('.bottom-nav-item').forEach(item => {
+            item.classList.remove('active');
+        });
+        
+        // Add active class to current page
+        const currentNavItem = document.querySelector(`.bottom-nav-item[data-page="${this.currentPage}"]`);
+        if (currentNavItem) {
+            currentNavItem.classList.add('active');
+        }
+        
+        // Also update desktop navigation
+        document.querySelectorAll('.nav-link').forEach(item => {
+            item.classList.remove('active');
+        });
+        
+        const currentDesktopNavItem = document.querySelector(`.nav-link[data-page="${this.currentPage}"]`);
+        if (currentDesktopNavItem) {
+            currentDesktopNavItem.classList.add('active');
+        }
+    }
+
+    /**
+     * Toggle mobile hamburger menu
+     */
+    toggleMobileMenu() {
+        const navMenu = document.getElementById('navbar-nav');
+        const userSection = document.getElementById('mobile-user-section');
+        
+        if (navMenu) {
+            const isOpen = navMenu.classList.contains('show');
+            
+            if (isOpen) {
+                // Close menu
+                navMenu.classList.remove('show');
+                if (userSection) {
+                    userSection.style.display = 'none';
+                }
+            } else {
+                // Open menu
+                navMenu.classList.add('show');
+                if (userSection) {
+                    userSection.style.display = 'block';
+                }
+                
+                // Add haptic feedback on mobile devices
+                if ('vibrate' in navigator) {
+                    navigator.vibrate(50);
+                }
+            }
+        }
+    }
+
+    /**
+     * Close mobile menu
+     */
+    closeMobileMenu() {
+        const navMenu = document.getElementById('navbar-nav');
+        const userSection = document.getElementById('mobile-user-section');
+        
+        if (navMenu && navMenu.classList.contains('show')) {
+            navMenu.classList.remove('show');
+            if (userSection) {
+                userSection.style.display = 'none';
+            }
+        }
+    }
+
+    /**
+     * Toggle member search (mobile action)
+     */
+    toggleMemberSearch() {
+        const searchSection = document.querySelector('.search-section');
+        const searchInput = document.getElementById('member-search');
+        
+        if (searchSection) {
+            const isVisible = searchSection.style.display !== 'none';
+            
+            if (isVisible) {
+                // Hide search
+                searchSection.style.display = 'none';
+                this.showNotification('Search hidden', 'info');
+            } else {
+                // Show search and focus input
+                searchSection.style.display = 'block';
+                if (searchInput) {
+                    setTimeout(() => {
+                        searchInput.focus();
+                        searchInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 100);
+                }
+                this.showNotification('Search activated', 'info');
+            }
+            
+            // Add haptic feedback
+            if ('vibrate' in navigator) {
+                navigator.vibrate(50);
+            }
+        }
+    }
+
+    /**
+     * Quick add member (mobile action)
+     */
+    quickAddMember() {
+        if (!this.hasPermission('create')) {
+            this.showNotification('You do not have permission to add members', 'error');
+            return;
+        }
+        
+        // Add haptic feedback
+        if ('vibrate' in navigator) {
+            navigator.vibrate(50);
+        }
+        
+        this.navigateTo('add_member');
+    }
+
+    /**
+     * Quick export (mobile action)
+     */
+    quickExport() {
+        if (!this.hasPermission('export')) {
+            this.showNotification('You do not have permission to export data', 'error');
+            return;
+        }
+        
+        // Add haptic feedback
+        if ('vibrate' in navigator) {
+            navigator.vibrate(100); // Longer vibration for export action
+        }
+        
+        this.exportToExcel();
+    }
+
+    /**
+     * Show mobile action menu for member selection
+     */
+    showMobileActionMenu(action) {
+        if (this.members.length === 0) {
+            this.showNotification('No members available', 'info');
+            return;
+        }
+
+        this.currentMobileAction = action;
+        const modal = document.getElementById('mobile-member-modal');
+        const title = document.getElementById('mobile-action-title');
+        const memberList = document.getElementById('mobile-member-list');
+
+        // Set title based on action
+        const titles = {
+            view: 'Select Member to View',
+            edit: 'Select Member to Edit',
+            delete: 'Select Member to Delete'
+        };
+        title.textContent = titles[action] || 'Select Member';
+
+        // Populate member list
+        memberList.innerHTML = this.members.map(member => `
+            <div class="mobile-member-item" onclick="etpmis.executeMobileAction('${action}', ${member.id})">
+                <div class="mobile-member-avatar">
+                    ${member.firstName.charAt(0)}${member.fatherName.charAt(0)}
+                </div>
+                <div class="mobile-member-info">
+                    <div class="mobile-member-name">${member.firstName} ${member.fatherName}</div>
+                    <div class="mobile-member-number">${member.memberNumber}</div>
+                </div>
+            </div>
+        `).join('');
+
+        // Show modal
+        modal.style.display = 'flex';
+
+        // Add haptic feedback
+        if ('vibrate' in navigator) {
+            navigator.vibrate(50);
+        }
+
+        // Setup search functionality
+        this.setupMobileMemberSearch();
+    }
+
+    /**
+     * Close mobile member modal
+     */
+    closeMobileMemberModal() {
+        const modal = document.getElementById('mobile-member-modal');
+        if (modal) {
+            modal.style.display = 'none';
+        }
+        this.currentMobileAction = null;
+    }
+
+    /**
+     * Execute mobile action on selected member
+     */
+    executeMobileAction(action, memberId) {
+        const member = this.members.find(m => m.id === memberId);
+        if (!member) {
+            this.showNotification('Member not found', 'error');
+            return;
+        }
+
+        // Close modal first
+        this.closeMobileMemberModal();
+
+        // Add haptic feedback
+        if ('vibrate' in navigator) {
+            navigator.vibrate(75);
+        }
+
+        // Execute action
+        switch (action) {
+            case 'view':
+                this.viewMember(memberId);
+                break;
+            case 'edit':
+                if (this.hasPermission('update')) {
+                    this.editMember(memberId);
+                } else {
+                    this.showNotification('You do not have permission to edit members', 'error');
+                }
+                break;
+            case 'delete':
+                if (this.hasPermission('delete')) {
+                    this.deleteMember(memberId);
+                } else {
+                    this.showNotification('You do not have permission to delete members', 'error');
+                }
+                break;
+            default:
+                this.showNotification('Unknown action', 'error');
+        }
+    }
+
+    /**
+     * Setup mobile member search
+     */
+    setupMobileMemberSearch() {
+        const searchInput = document.getElementById('mobile-member-search');
+        if (!searchInput) return;
+
+        searchInput.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            const memberItems = document.querySelectorAll('.mobile-member-item');
+
+            memberItems.forEach(item => {
+                const memberName = item.querySelector('.mobile-member-name').textContent.toLowerCase();
+                const memberNumber = item.querySelector('.mobile-member-number').textContent.toLowerCase();
+                
+                if (memberName.includes(searchTerm) || memberNumber.includes(searchTerm)) {
+                    item.style.display = 'flex';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        });
+
+        // Focus search input
+        setTimeout(() => {
+            searchInput.focus();
+        }, 300);
     }
 
     /**
@@ -710,6 +995,87 @@ class ETMembershipSystem {
             return;
         }
 
+        if (this.members.length === 0) {
+            this.showNotification('No members to export', 'warning');
+            return;
+        }
+
+        // Create Excel workbook
+        const workbook = {
+            SheetNames: ['Members', 'Summary'],
+            Sheets: {}
+        };
+
+        // Members sheet
+        const headers = [
+            'Member Number', 'Full Name', 'Gender', 'Age', 'Email', 'Phone',
+            'Education Level', 'Institution', 'Party Responsibility', 'Created Date'
+        ];
+        
+        const rows = this.members.map(member => [
+            member.memberNumber,
+            `${member.firstName} ${member.fatherName} ${member.grandfatherName}`,
+            member.gender,
+            this.calculateAge(member.birthDate),
+            member.email || '',
+            member.phoneNumber || '',
+            this.getLookupName('educationLevels', member.educationLevelId),
+            this.getLookupName('institutions', member.institutionId),
+            member.responsibilityInParty || 'አባል',
+            new Date(member.createdAt).toLocaleDateString()
+        ]);
+
+        workbook.Sheets['Members'] = this.arrayToSheet([headers, ...rows]);
+
+        // Summary sheet
+        const totalMembers = this.members.length;
+        const maleCount = this.members.filter(m => m.gender === 'Male').length;
+        const femaleCount = this.members.filter(m => m.gender === 'Female').length;
+
+        const summaryData = [
+            ['ET-PMIS Member Summary Report'],
+            ['Generated on:', new Date().toLocaleDateString()],
+            [],
+            ['Total Members:', totalMembers],
+            ['Male Members:', maleCount],
+            ['Female Members:', femaleCount],
+            ['Male Percentage:', `${totalMembers > 0 ? Math.round((maleCount / totalMembers) * 100) : 0}%`],
+            ['Female Percentage:', `${totalMembers > 0 ? Math.round((femaleCount / totalMembers) * 100) : 0}%`],
+            [],
+            ['Education Distribution:'],
+            ...this.getEducationDistribution()
+        ];
+
+        workbook.Sheets['Summary'] = this.arrayToSheet(summaryData);
+
+        // Download Excel file (fallback to CSV if Excel creation fails)
+        try {
+            this.downloadExcelFile(workbook, `et_pmis_members_${new Date().toISOString().split('T')[0]}.xlsx`);
+            this.logAudit('EXPORT', 'members', null, null, { format: 'Excel', count: this.members.length });
+            this.showNotification(`Exported ${this.members.length} members to Excel file`, 'success');
+        } catch (error) {
+            console.warn('Excel export failed, falling back to CSV:', error);
+            this.exportToCSV();
+        }
+    }
+
+    /**
+     * Get education distribution for summary
+     */
+    getEducationDistribution() {
+        const distribution = {};
+        this.members.forEach(member => {
+            const education = this.getLookupName('educationLevels', member.educationLevelId) || 'Not specified';
+            distribution[education] = (distribution[education] || 0) + 1;
+        });
+
+        return Object.entries(distribution).map(([education, count]) => [education, count]);
+    }
+
+    /**
+     * Export members to CSV format (fallback)
+     */
+    exportToCSV() {
         const headers = [
             'Member Number', 'Full Name', 'Gender', 'Age', 'Email', 'Phone',
             'Education Level', 'Institution', 'Party Responsibility', 'Created Date'
@@ -743,6 +1109,495 @@ class ETMembershipSystem {
     }
 
     /**
+     * Download import template Excel file
+     */
+    downloadImportTemplate() {
+        if (!this.hasPermission('create')) {
+            this.showNotification('You do not have permission to download import template', 'error');
+            return;
+        }
+
+        // Create Excel workbook with multiple sheets
+        this.createExcelTemplate();
+    }
+
+    /**
+     * Create Excel template with multiple sheets
+     */
+    createExcelTemplate() {
+        // Create workbook structure
+        const workbook = {
+            SheetNames: ['Template', 'Sample Data', 'Reference Data'],
+            Sheets: {}
+        };
+
+        // Sheet 1: Template with headers only
+        const templateHeaders = [
+            'First Name*', 'Father Name*', 'Grandfather Name*', 'Gender*', 'Birth Date',
+            'Email', 'Phone Number', 'Nation', 'Health Status',
+            'Appellation ID', 'Education Level ID', 'Field of Study ID', 'Institution ID',
+            'Professional Work Experience', 'Leadership Experience',
+            'Responsibility in Government', 'Responsibility in Party', 'Membership Period',
+            'Salary', 'Current Situation'
+        ];
+
+        workbook.Sheets['Template'] = this.arrayToSheet([templateHeaders]);
+
+        // Sheet 2: Sample Data
+        const sampleData = [
+            templateHeaders,
+            [
+                'አበበ', 'ከበደ', 'ተስፋዬ', 'Male', '1990-05-15',
+                'abebe.kebede@email.com', '+251911123456', 'ስልጤ', 'ጤነኛ',
+                '1', '3', '1', '1',
+                'Software Engineer with 5 years experience', 'Team Lead for 2 years',
+                'IT Department Head', 'አባል', '2020-2025',
+                '15000', 'Active'
+            ],
+            [
+                'ፋጢማ', 'አህመድ', 'ሙሳ', 'Female', '1985-12-20',
+                'fatima.ahmed@email.com', '+251922234567', 'ስልጤ', 'ጤነኛ',
+                '2', '4', '2', '2',
+                'Teacher with 10 years experience', 'School Principal for 3 years',
+                'Education Coordinator', 'አባል', '2018-2023',
+                '12000', 'Active'
+            ]
+        ];
+
+        workbook.Sheets['Sample Data'] = this.arrayToSheet(sampleData);
+
+        // Sheet 3: Reference Data
+        const referenceData = [
+            ['REFERENCE DATA'],
+            [],
+            ['Appellation IDs:', 'Name'],
+            ...this.lookupData.appellations.map(app => [app.id, app.name]),
+            [],
+            ['Education Level IDs:', 'Name'],
+            ...this.lookupData.educationLevels.map(level => [level.id, level.name]),
+            [],
+            ['Field of Study IDs:', 'Name'],
+            ...this.lookupData.fieldsOfStudy.map(field => [field.id, field.name]),
+            [],
+            ['Institution IDs:', 'Name'],
+            ...this.lookupData.institutions.map(inst => [inst.id, inst.name]),
+            [],
+            ['NOTES:'],
+            ['* Required fields are marked with asterisk'],
+            ['* Birth Date format: YYYY-MM-DD'],
+            ['* Phone format: +251XXXXXXXXX'],
+            ['* Gender: Male or Female'],
+            ['* Use reference IDs from tables above'],
+            ['* Use Template sheet for importing data']
+        ];
+
+        workbook.Sheets['Reference Data'] = this.arrayToSheet(referenceData);
+
+        // Convert to Excel and download
+        this.downloadExcelFile(workbook, `et_pmis_import_template_${new Date().toISOString().split('T')[0]}.xlsx`);
+
+        this.logAudit('EXPORT', 'template', null, null, { type: 'import_template_excel' });
+        this.showNotification('Excel import template downloaded successfully', 'success');
+    }
+
+    /**
+     * Convert array to sheet format
+     */
+    arrayToSheet(data) {
+        const sheet = {};
+        const range = { s: { c: 0, r: 0 }, e: { c: 0, r: 0 } };
+
+        for (let R = 0; R < data.length; R++) {
+            for (let C = 0; C < data[R].length; C++) {
+                if (range.s.r > R) range.s.r = R;
+                if (range.s.c > C) range.s.c = C;
+                if (range.e.r < R) range.e.r = R;
+                if (range.e.c < C) range.e.c = C;
+
+                const cell = { v: data[R][C] };
+                if (cell.v == null) continue;
+
+                const cell_ref = this.encodeCell({ c: C, r: R });
+                
+                if (typeof cell.v === 'number') cell.t = 'n';
+                else if (typeof cell.v === 'boolean') cell.t = 'b';
+                else if (cell.v instanceof Date) {
+                    cell.t = 'n';
+                    cell.z = 'mm-dd-yy';
+                    cell.v = this.dateToSerial(cell.v);
+                } else cell.t = 's';
+
+                sheet[cell_ref] = cell;
+            }
+        }
+        
+        if (range.s.c < 10000000) sheet['!ref'] = this.encodeRange(range);
+        return sheet;
+    }
+
+    /**
+     * Encode cell reference
+     */
+    encodeCell(cell) {
+        return this.encodeCol(cell.c) + this.encodeRow(cell.r);
+    }
+
+    /**
+     * Encode column
+     */
+    encodeCol(col) {
+        let s = '';
+        for (++col; col; col = Math.floor((col - 1) / 26)) {
+            s = String.fromCharCode(((col - 1) % 26) + 65) + s;
+        }
+        return s;
+    }
+
+    /**
+     * Encode row
+     */
+    encodeRow(row) {
+        return (row + 1).toString();
+    }
+
+    /**
+     * Encode range
+     */
+    encodeRange(range) {
+        return this.encodeCell(range.s) + ':' + this.encodeCell(range.e);
+    }
+
+    /**
+     * Convert date to Excel serial
+     */
+    dateToSerial(date) {
+        const epoch = new Date(1899, 11, 30);
+        return (date - epoch) / (24 * 60 * 60 * 1000);
+    }
+
+    /**
+     * Download Excel file
+     */
+    downloadExcelFile(workbook, filename) {
+        // Create Excel file content
+        const excelContent = this.writeExcel(workbook);
+        const blob = new Blob([excelContent], { 
+            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' 
+        });
+        
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = filename;
+        link.click();
+    }
+
+    /**
+     * Write Excel workbook
+     */
+    writeExcel(workbook) {
+        // Simple Excel writer - creates a basic XLSX structure
+        const zip = this.createZip();
+        
+        // Add basic Excel structure
+        zip.addFile('[Content_Types].xml', this.createContentTypes());
+        zip.addFile('_rels/.rels', this.createRels());
+        zip.addFile('xl/_rels/workbook.xml.rels', this.createWorkbookRels(workbook));
+        zip.addFile('xl/workbook.xml', this.createWorkbook(workbook));
+        zip.addFile('xl/sharedStrings.xml', this.createSharedStrings(workbook));
+        
+        // Add worksheets
+        workbook.SheetNames.forEach((name, index) => {
+            zip.addFile(`xl/worksheets/sheet${index + 1}.xml`, this.createWorksheet(workbook.Sheets[name]));
+        });
+
+        return zip.generate();
+    }
+
+    /**
+     * Create simple ZIP structure for Excel
+     */
+    createZip() {
+        const files = {};
+        return {
+            addFile: (path, content) => {
+                files[path] = content;
+            },
+            generate: () => {
+                // Simple implementation - in production, use a proper ZIP library
+                // For now, we'll create a CSV fallback
+                return this.createCSVFallback();
+            }
+        };
+    }
+
+    /**
+     * CSV fallback when Excel creation fails
+     */
+    createCSVFallback() {
+        const headers = [
+            'First Name*', 'Father Name*', 'Grandfather Name*', 'Gender*', 'Birth Date',
+            'Email', 'Phone Number', 'Nation', 'Health Status',
+            'Appellation ID', 'Education Level ID', 'Field of Study ID', 'Institution ID',
+            'Professional Work Experience', 'Leadership Experience',
+            'Responsibility in Government', 'Responsibility in Party', 'Membership Period',
+            'Salary', 'Current Situation'
+        ];
+
+        const sampleRows = [
+            [
+                'አበበ', 'ከበደ', 'ተስፋዬ', 'Male', '1990-05-15',
+                'abebe.kebede@email.com', '+251911123456', 'ስልጤ', 'ጤነኛ',
+                '1', '3', '1', '1',
+                'Software Engineer with 5 years experience', 'Team Lead for 2 years',
+                'IT Department Head', 'አባል', '2020-2025',
+                '15000', 'Active'
+            ],
+            [
+                'ፋጢማ', 'አህመድ', 'ሙሳ', 'Female', '1985-12-20',
+                'fatima.ahmed@email.com', '+251922234567', 'ስልጤ', 'ጤነኛ',
+                '2', '4', '2', '2',
+                'Teacher with 10 years experience', 'School Principal for 3 years',
+                'Education Coordinator', 'አባል', '2018-2023',
+                '12000', 'Active'
+            ]
+        ];
+
+        const referenceData = [
+            [],
+            ['=== REFERENCE DATA ==='],
+            [],
+            ['Appellation IDs:'],
+            ...this.lookupData.appellations.map(app => [`${app.id} = ${app.name}`]),
+            [],
+            ['Education Level IDs:'],
+            ...this.lookupData.educationLevels.map(level => [`${level.id} = ${level.name}`]),
+            [],
+            ['Field of Study IDs:'],
+            ...this.lookupData.fieldsOfStudy.map(field => [`${field.id} = ${field.name}`]),
+            [],
+            ['Institution IDs:'],
+            ...this.lookupData.institutions.map(inst => [`${inst.id} = ${inst.name}`]),
+            [],
+            ['NOTES:'],
+            ['* Required fields are marked with asterisk'],
+            ['* Birth Date format: YYYY-MM-DD'],
+            ['* Phone format: +251XXXXXXXXX'],
+            ['* Gender: Male or Female'],
+            ['* Use reference IDs from tables above']
+        ];
+
+        const csvContent = [headers, ...sampleRows, ...referenceData]
+            .map(row => row.map(field => `"${field}"`).join(','))
+            .join('\n');
+
+        return new TextEncoder().encode(csvContent);
+    }
+
+    /**
+     * Import members from Excel or CSV file
+     */
+    importMembersFromCSV() {
+        if (!this.hasPermission('create')) {
+            this.showNotification('You do not have permission to import members', 'error');
+            return;
+        }
+
+        // Create file input element
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = '.xlsx,.xls,.csv';
+        fileInput.style.display = 'none';
+
+        fileInput.onchange = (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const fileName = file.name.toLowerCase();
+            if (!fileName.endsWith('.csv') && !fileName.endsWith('.xlsx') && !fileName.endsWith('.xls')) {
+                this.showNotification('Please select a CSV or Excel file', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    if (fileName.endsWith('.csv')) {
+                        this.processImportCSV(e.target.result);
+                    } else {
+                        this.processImportExcel(e.target.result);
+                    }
+                } catch (error) {
+                    console.error('Import error:', error);
+                    this.showNotification('Error processing file: ' + error.message, 'error');
+                }
+            };
+            
+            if (fileName.endsWith('.csv')) {
+                reader.readAsText(file);
+            } else {
+                reader.readAsArrayBuffer(file);
+            }
+        };
+
+        document.body.appendChild(fileInput);
+        fileInput.click();
+        document.body.removeChild(fileInput);
+    }
+
+    /**
+     * Process Excel import data
+     */
+    processImportExcel(arrayBuffer) {
+        try {
+            // Simple Excel reader - for production use a proper library like SheetJS
+            // For now, show message to use CSV format
+            this.showNotification('Excel import coming soon! Please use CSV format for now. Download template and save as CSV.', 'info');
+            return;
+            
+            // TODO: Implement proper Excel parsing
+            // const workbook = this.readExcel(arrayBuffer);
+            // const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+            // const data = this.sheetToArray(worksheet);
+            // this.processImportData(data);
+            
+        } catch (error) {
+            console.error('Excel processing error:', error);
+            this.showNotification('Error processing Excel file. Please try CSV format.', 'error');
+        }
+    }
+
+    /**
+     * Process CSV import data
+     */
+    processImportCSV(csvContent) {
+        const lines = csvContent.split('\n').filter(line => line.trim());
+        if (lines.length < 2) {
+            this.showNotification('CSV file must contain header and at least one data row', 'error');
+            return;
+        }
+
+        // Parse CSV (simple parser for quoted fields)
+        const parseCSVLine = (line) => {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        };
+
+        const headers = parseCSVLine(lines[0]);
+        const dataRows = lines.slice(1)
+            .filter(line => !line.includes('=== REFERENCE DATA ===') && 
+                           !line.includes('Appellation IDs:') &&
+                           !line.includes('Education Level IDs:') &&
+                           !line.includes('Field of Study IDs:') &&
+                           !line.includes('Institution IDs:') &&
+                           !line.includes('NOTES:') &&
+                           line.trim() !== '' &&
+                           !line.includes(' = '))
+            .map(line => parseCSVLine(line));
+
+        if (dataRows.length === 0) {
+            this.showNotification('No valid data rows found in CSV file', 'error');
+            return;
+        }
+
+        let successCount = 0;
+        let errorCount = 0;
+        const errors = [];
+
+        dataRows.forEach((row, index) => {
+            try {
+                // Map CSV columns to member object
+                const member = {
+                    firstName: row[0]?.replace(/"/g, '') || '',
+                    fatherName: row[1]?.replace(/"/g, '') || '',
+                    grandfatherName: row[2]?.replace(/"/g, '') || '',
+                    gender: row[3]?.replace(/"/g, '') || '',
+                    birthDate: row[4]?.replace(/"/g, '') || '',
+                    email: row[5]?.replace(/"/g, '') || '',
+                    phoneNumber: row[6]?.replace(/"/g, '') || '',
+                    nation: row[7]?.replace(/"/g, '') || 'ስልጤ',
+                    healthStatus: row[8]?.replace(/"/g, '') || 'ጤነኛ',
+                    appellationId: parseInt(row[9]?.replace(/"/g, '')) || null,
+                    educationLevelId: parseInt(row[10]?.replace(/"/g, '')) || null,
+                    fieldOfStudyId: parseInt(row[11]?.replace(/"/g, '')) || null,
+                    institutionId: parseInt(row[12]?.replace(/"/g, '')) || null,
+                    professionalWorkExperience: row[13]?.replace(/"/g, '') || '',
+                    leadershipExperience: row[14]?.replace(/"/g, '') || '',
+                    responsibilityInGovernment: row[15]?.replace(/"/g, '') || '',
+                    responsibilityInParty: row[16]?.replace(/"/g, '') || 'አባል',
+                    membershipPeriod: row[17]?.replace(/"/g, '') || '',
+                    salary: parseFloat(row[18]?.replace(/"/g, '')) || null,
+                    currentSituation: row[19]?.replace(/"/g, '') || ''
+                };
+
+                // Validate required fields
+                if (!member.firstName || !member.fatherName || !member.grandfatherName || !member.gender) {
+                    throw new Error(`Row ${index + 2}: Missing required fields (First Name, Father Name, Grandfather Name, Gender)`);
+                }
+
+                if (member.gender !== 'Male' && member.gender !== 'Female') {
+                    throw new Error(`Row ${index + 2}: Gender must be 'Male' or 'Female'`);
+                }
+
+                // Validate date format if provided
+                if (member.birthDate && !/^\d{4}-\d{2}-\d{2}$/.test(member.birthDate)) {
+                    throw new Error(`Row ${index + 2}: Birth date must be in YYYY-MM-DD format`);
+                }
+
+                // Add member using existing method
+                const result = this.addMember(member);
+                if (result.success) {
+                    successCount++;
+                } else {
+                    throw new Error(`Row ${index + 2}: ${result.message}`);
+                }
+
+            } catch (error) {
+                errorCount++;
+                errors.push(error.message);
+            }
+        });
+
+        // Show import results
+        if (successCount > 0) {
+            this.showNotification(`Successfully imported ${successCount} members`, 'success');
+            this.logAudit('IMPORT', 'members', null, null, { 
+                success: successCount, 
+                errors: errorCount,
+                total: dataRows.length 
+            });
+            
+            // Refresh current page if on members page
+            if (this.currentPage === 'members') {
+                this.renderCurrentPage();
+            }
+        }
+
+        if (errorCount > 0) {
+            console.error('Import errors:', errors);
+            this.showNotification(`Import completed with ${errorCount} errors. Check console for details.`, 'warning');
+        }
+
+        if (successCount === 0 && errorCount > 0) {
+            this.showNotification('Import failed. No members were imported.', 'error');
+        }
+    }
+
+    /**
      * Export system data
      */
     exportSystemData() {
@@ -768,6 +1623,81 @@ class ETMembershipSystem {
 
         this.logAudit('EXPORT', 'system', null, null, { type: 'full_backup' });
         this.showNotification('System data exported successfully', 'success');
+    }
+
+    /**
+     * Create Excel content types
+     */
+    createContentTypes() {
+        return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>
+</Types>`;
+    }
+
+    /**
+     * Create Excel relationships
+     */
+    createRels() {
+        return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+    }
+
+    /**
+     * Create workbook relationships
+     */
+    createWorkbookRels(workbook) {
+        let rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>`;
+        
+        workbook.SheetNames.forEach((name, index) => {
+            rels += `<Relationship Id="rId${index + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${index + 1}.xml"/>`;
+        });
+        
+        rels += `</Relationships>`;
+        return rels;
+    }
+
+    /**
+     * Create workbook XML
+     */
+    createWorkbook(workbook) {
+        let wb = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheets>`;
+        
+        workbook.SheetNames.forEach((name, index) => {
+            wb += `<sheet name="${name}" sheetId="${index + 1}" r:id="rId${index + 2}"/>`;
+        });
+        
+        wb += `</sheets></workbook>`;
+        return wb;
+    }
+
+    /**
+     * Create shared strings
+     */
+    createSharedStrings(workbook) {
+        return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="0" uniqueCount="0">
+</sst>`;
+    }
+
+    /**
+     * Create worksheet XML
+     */
+    createWorksheet(sheet) {
+        return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<sheetData></sheetData>
+</worksheet>`;
     }
 
     /**

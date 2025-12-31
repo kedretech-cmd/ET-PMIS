@@ -140,9 +140,10 @@ html, body {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+    transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
-/* Navigation - Mobile First */
+/* Navigation - Mobile First with Hamburger Menu */
 .navbar {
     background: var(--gradient);
     color: white;
@@ -175,24 +176,58 @@ html, body {
     line-height: 1;
 }
 
+/* Mobile Hamburger Menu */
 .mobile-menu-toggle {
     display: block;
     background: none;
     border: none;
     color: white;
-    font-size: 1.3rem;
-    padding: 10px;
+    font-size: 1.4rem;
+    padding: 12px;
     cursor: pointer;
-    border-radius: 4px;
-    transition: background-color 0.2s ease;
-    min-width: 44px;
-    min-height: 44px;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+    min-width: 48px;
+    min-height: 48px;
+    position: relative;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-menu-toggle::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    transform: scale(0);
+    transition: transform 0.2s ease;
+}
+
+.mobile-menu-toggle:hover::before,
+.mobile-menu-toggle:active::before {
+    transform: scale(1);
 }
 
 .mobile-menu-toggle:hover {
     background-color: rgba(255, 255, 255, 0.1);
+    transform: scale(1.05);
 }
 
+.mobile-menu-toggle:active {
+    transform: scale(0.95);
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+.mobile-menu-toggle i {
+    position: relative;
+    z-index: 1;
+}
+
+/* Mobile Navigation Dropdown */
 .navbar-nav {
     position: absolute;
     top: 100%;
@@ -203,18 +238,36 @@ html, body {
     width: 100%;
     gap: 0;
     display: none;
-    padding: 10px 15px;
+    padding: 15px;
     box-shadow: var(--shadow);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    z-index: 999;
+    max-height: 70vh;
+    overflow-y: auto;
 }
 
 .navbar-nav.show {
     display: flex;
+    animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+        max-height: 0;
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+        max-height: 70vh;
+    }
 }
 
 .nav-link {
     color: rgba(255, 255, 255, 0.9);
     text-decoration: none;
-    padding: 15px 20px;
+    padding: 18px 20px;
     border-radius: var(--border-radius);
     transition: var(--transition);
     display: flex;
@@ -222,65 +275,285 @@ html, body {
     gap: 12px;
     font-weight: 500;
     font-size: 1rem;
-    margin-bottom: 5px;
-    min-height: 50px;
+    margin-bottom: 8px;
+    min-height: 56px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    position: relative;
+    overflow: hidden;
+}
+
+.nav-link::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.1);
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+}
+
+.nav-link:hover::before,
+.nav-link:active::before {
+    transform: translateX(0);
 }
 
 .nav-link:hover,
-.nav-link.active {
+.nav-link.active,
+.nav-link:active {
     color: white;
     background-color: rgba(255, 255, 255, 0.15);
+    transform: translateX(5px);
+}
+
+.nav-link:active {
+    transform: translateX(5px) scale(0.98);
 }
 
 .nav-link i {
-    width: 20px;
+    width: 24px;
     text-align: center;
+    font-size: 1.1rem;
+    z-index: 1;
+    position: relative;
+}
+
+.nav-link span {
+    z-index: 1;
+    position: relative;
 }
 
 .navbar-user {
-    position: absolute;
-    top: 100%;
-    left: 15px;
-    right: 15px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.user-info {
+    text-align: right;
+    display: none; /* Hidden on mobile to save space */
+}
+
+.user-name {
+    font-weight: 600;
+    font-size: 0.85rem;
+    margin-bottom: 2px;
+}
+
+.user-role {
+    font-size: 0.7rem;
+    opacity: 0.8;
+    text-transform: capitalize;
+}
+
+/* Mobile User Menu in Dropdown */
+.mobile-user-section {
+    display: block;
     background: rgba(255, 255, 255, 0.1);
     border-radius: var(--border-radius);
     padding: 15px;
     margin-top: 10px;
     text-align: center;
-    display: none;
 }
 
-.navbar-nav.show + .navbar-user {
+.navbar-nav.show + .mobile-user-section {
     display: block;
 }
 
-.user-info {
+.mobile-user-info {
     margin-bottom: 15px;
 }
 
-.user-name {
+.mobile-user-name {
     font-weight: 600;
     font-size: 1rem;
     margin-bottom: 5px;
 }
 
-.user-role {
+.mobile-user-role {
     font-size: 0.85rem;
     opacity: 0.8;
     text-transform: capitalize;
+}
+
+/* Bottom Navigation for Mobile - Enhanced */
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--gradient);
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 10px 0 max(10px, env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
+    z-index: 1000;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.bottom-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-decoration: none;
+    color: rgba(255, 255, 255, 0.8);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    padding: 10px 8px;
+    border-radius: 16px;
+    min-width: 60px;
+    font-size: 0.75rem;
+    position: relative;
+    overflow: hidden;
+    min-height: 56px;
+    justify-content: center;
+}
+
+.bottom-nav-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    transform: scale(0);
+    transition: transform 0.3s ease;
+}
+
+.bottom-nav-item.active {
+    color: white;
+    background-color: rgba(255, 255, 255, 0.2);
+    transform: translateY(-2px);
+}
+
+.bottom-nav-item.active::before {
+    transform: scale(1);
+}
+
+.bottom-nav-item:hover {
+    color: white;
+    transform: translateY(-1px);
+}
+
+.bottom-nav-item:hover::before {
+    transform: scale(1);
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.bottom-nav-item:active {
+    transform: scale(0.95) translateY(0);
+}
+
+.bottom-nav-item:active::before {
+    transform: scale(1);
+    background: rgba(255, 255, 255, 0.25);
+}
+
+.bottom-nav-item i {
+    font-size: 1.3rem;
+    margin-bottom: 4px;
+    z-index: 1;
+    position: relative;
+    transition: transform 0.2s ease;
+}
+
+.bottom-nav-item.active i {
+    transform: scale(1.1);
+}
+
+.bottom-nav-item span {
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1;
+    z-index: 1;
+    position: relative;
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* Responsive adjustments for bottom navigation */
+@media (max-width: 480px) {
+    .bottom-nav {
+        padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+    }
+    
+    .bottom-nav-item {
+        padding: 8px 6px;
+        min-width: 55px;
+        min-height: 52px;
+    }
+    
+    .bottom-nav-item i {
+        font-size: 1.2rem;
+        margin-bottom: 3px;
+    }
+    
+    .bottom-nav-item span {
+        font-size: 0.65rem;
+    }
+}
+
+@media (max-width: 360px) {
+    .bottom-nav-item {
+        padding: 6px 4px;
+        min-width: 50px;
+        min-height: 48px;
+    }
+    
+    .bottom-nav-item i {
+        font-size: 1.1rem;
+        margin-bottom: 2px;
+    }
+    
+    .bottom-nav-item span {
+        font-size: 0.6rem;
+    }
+}
+
+/* Badge for notifications (future use) */
+.bottom-nav-item .badge {
+    position: absolute;
+    top: 6px;
+    right: 10px;
+    background: var(--danger-color);
+    color: white;
+    border-radius: 12px;
+    padding: 2px 6px;
+    font-size: 0.6rem;
+    font-weight: bold;
+    min-width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* Adjust main content for bottom navigation */
+.main-content {
+    padding-bottom: 80px; /* Space for bottom navigation */
 }
 
 /* Desktop Navigation */
 @media (min-width: 768px) {
     .navbar {
         padding: 15px 30px;
-        flex-wrap: nowrap;
     }
     
+    /* Hide mobile hamburger menu on desktop */
     .mobile-menu-toggle {
         display: none;
     }
     
+    /* Show desktop navigation */
     .navbar-nav {
         position: static;
         background: none;
@@ -290,6 +563,8 @@ html, body {
         display: flex;
         padding: 0;
         box-shadow: none;
+        border-top: none;
+        animation: none;
     }
     
     .nav-link {
@@ -299,28 +574,36 @@ html, body {
         font-size: 0.95rem;
     }
     
-    .navbar-user {
-        position: static;
-        background: none;
-        padding: 0;
-        margin: 0;
-        display: flex;
-        align-items: center;
-        gap: 15px;
-        text-align: right;
+    /* Show user info on desktop */
+    .user-info {
+        display: block !important;
     }
     
-    .user-info {
-        margin-bottom: 0;
+    .navbar-user {
+        gap: 15px;
     }
     
     .user-name {
         font-size: 0.9rem;
-        margin-bottom: 2px;
     }
     
     .user-role {
         font-size: 0.8rem;
+    }
+    
+    /* Hide mobile user section on desktop */
+    .mobile-user-section {
+        display: none;
+    }
+    
+    /* Hide bottom navigation on desktop */
+    .bottom-nav {
+        display: none;
+    }
+    
+    /* Remove bottom padding on desktop */
+    .main-content {
+        padding-bottom: 0;
     }
 }
 
@@ -491,23 +774,55 @@ html, body {
     width: 100%;
 }
 
-/* Button Text Responsive */
+/* Button Text Responsive - Enhanced for Mobile */
 .btn-text {
     display: inline;
+    font-weight: 500;
 }
 
+/* Mobile Optimizations - Keep text visible but smaller */
 @media (max-width: 480px) {
-    .btn-text {
-        display: none;
+    .page-actions {
+        gap: 6px;
+        justify-content: center;
+        margin-top: 15px;
     }
     
     .page-actions .btn {
-        min-width: 50px;
-        padding: 12px 8px;
+        min-width: 85px;
+        max-width: 120px;
+        padding: 10px 12px;
+        font-size: 0.85rem;
+        flex: 1;
+    }
+    
+    .btn-text {
+        display: inline; /* Keep text visible */
+        font-size: 0.8rem;
     }
     
     .page-actions .btn i {
-        margin: 0;
+        font-size: 0.9rem;
+        margin-right: 4px;
+    }
+}
+
+/* Extra small screens */
+@media (max-width: 360px) {
+    .page-actions .btn {
+        min-width: 75px;
+        max-width: 100px;
+        padding: 8px 10px;
+        font-size: 0.8rem;
+    }
+    
+    .btn-text {
+        font-size: 0.75rem;
+    }
+    
+    .page-actions .btn i {
+        font-size: 0.8rem;
+        margin-right: 3px;
     }
 }
 
@@ -932,7 +1247,7 @@ html, body {
     background-color: #c82333;
 }
 
-/* Desktop Member Actions */
+/* Desktop Member Actions - Enhanced responsive breakpoints */
 @media (min-width: 768px) {
     .mobile-actions {
         display: none;
@@ -953,10 +1268,62 @@ html, body {
     }
 }
 
+/* Medium screens - Show desktop-style buttons */
+@media (min-width: 600px) and (max-width: 767px) {
+    .mobile-actions {
+        display: none;
+    }
+    
+    .desktop-actions {
+        display: flex;
+        gap: 6px;
+    }
+    
+    .desktop-actions .btn {
+        flex: 1;
+        max-width: 80px;
+        padding: 10px 8px;
+        font-size: 0.85rem;
+        min-height: 40px;
+    }
+    
+    .desktop-actions .btn i {
+        font-size: 0.9rem;
+    }
+}
+
+/* Small tablets and large phones - Hybrid approach */
+@media (min-width: 480px) and (max-width: 599px) {
+    .mobile-actions .action-menu-btn {
+        padding: 14px 20px;
+        font-size: 1rem;
+        min-height: 48px;
+    }
+    
+    .action-item {
+        padding: 16px 20px;
+        font-size: 1rem;
+        min-height: 52px;
+    }
+    
+    .action-item i {
+        width: 22px;
+        margin-right: 14px;
+        font-size: 1rem;
+    }
+}
+    
+    .desktop-actions .btn {
+        max-width: 90px;
+        padding: 12px 10px;
+        font-size: 0.9rem;
+    }
+}
+
 /* Floating Action Button */
 .floating-add-btn {
     position: fixed;
-    bottom: 20px;
+    bottom: 90px; /* Above bottom navigation */
     right: 20px;
     z-index: 1000;
 }
@@ -982,9 +1349,280 @@ html, body {
     margin: 0;
 }
 
+/* Mobile Action Buttons - Enhanced for better functionality */
+.mobile-action-buttons {
+    position: fixed;
+    bottom: 90px; /* Above bottom navigation */
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    z-index: 1000;
+    pointer-events: none; /* Allow clicks to pass through container */
+    padding: 0 20px;
+    max-width: 100vw;
+    box-sizing: border-box;
+}
+
+.mobile-action-btn {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: auto; /* Enable clicks on buttons */
+    border: none;
+    cursor: pointer;
+    color: white;
+    font-weight: 600;
+    position: relative;
+    overflow: hidden;
+}
+
+.mobile-action-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    transform: scale(0);
+    transition: transform 0.3s ease;
+}
+
+.mobile-action-btn:hover::before,
+.mobile-action-btn:focus::before {
+    transform: scale(1);
+}
+
+.mobile-action-btn:hover {
+    transform: translateY(-4px) scale(1.08);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
+}
+
+.mobile-action-btn:active {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+/* Enhanced button colors with better gradients */
+.mobile-action-btn.btn-view {
+    background: linear-gradient(135deg, #007bff, #0056b3);
+}
+
+.mobile-action-btn.btn-edit {
+    background: linear-gradient(135deg, #ffc107, #e0a800);
+}
+
+.mobile-action-btn.btn-delete {
+    background: linear-gradient(135deg, #dc3545, #c82333);
+}
+
+.mobile-action-btn.btn-add {
+    background: linear-gradient(135deg, #28a745, #1e7e34);
+}
+
+.mobile-action-btn.btn-search {
+    background: linear-gradient(135deg, #17a2b8, #138496);
+}
+
+.mobile-action-btn.btn-export {
+    background: linear-gradient(135deg, #fd7e14, #e55a00);
+}
+
+.mobile-action-btn i {
+    margin: 0;
+    z-index: 1;
+    position: relative;
+}
+
+/* Responsive adjustments for mobile action buttons */
+@media (max-width: 480px) {
+    .mobile-action-buttons {
+        gap: 10px;
+        bottom: 85px;
+    }
+    
+    .mobile-action-btn {
+        width: 52px;
+        height: 52px;
+        font-size: 1.1rem;
+    }
+}
+
+@media (max-width: 360px) {
+    .mobile-action-buttons {
+        gap: 8px;
+        bottom: 80px;
+    }
+    
+    .mobile-action-btn {
+        width: 48px;
+        height: 48px;
+        font-size: 1rem;
+    }
+}
+
+/* Hide mobile action buttons on desktop */
 @media (min-width: 768px) {
+    .mobile-action-buttons {
+        display: none;
+    }
+}
+
+/* Mobile Member Selection Modal */
+.mobile-member-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.mobile-member-modal-content {
+    background: white;
+    border-radius: 15px;
+    width: 100%;
+    max-width: 400px;
+    max-height: 80vh;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    animation: modalSlideIn 0.3s ease-out;
+}
+
+.mobile-member-modal-header {
+    background: var(--gradient);
+    color: white;
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.mobile-member-modal-header h3 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.mobile-modal-close {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 1.3rem;
+    cursor: pointer;
+    padding: 5px;
+    border-radius: 50%;
+    width: 35px;
+    height: 35px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+}
+
+.mobile-modal-close:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+.mobile-member-modal-body {
+    padding: 20px;
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.mobile-member-search {
+    margin-bottom: 20px;
+}
+
+.mobile-member-search input {
+    width: 100%;
+    padding: 12px 16px;
+    border: 2px solid var(--border-color);
+    border-radius: var(--border-radius);
+    font-size: 1rem;
+}
+
+.mobile-member-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mobile-member-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 15px;
+    border: 2px solid var(--border-color);
+    border-radius: var(--border-radius);
+    cursor: pointer;
+    transition: var(--transition);
+    background: white;
+}
+
+.mobile-member-item:hover {
+    border-color: var(--primary-color);
+    background-color: var(--light-color);
+}
+
+.mobile-member-item:active {
+    transform: scale(0.98);
+}
+
+.mobile-member-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--gradient);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1rem;
+    font-weight: bold;
+    flex-shrink: 0;
+}
+
+.mobile-member-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.mobile-member-name {
+    font-weight: 600;
+    color: var(--dark-color);
+    margin-bottom: 5px;
+    word-wrap: break-word;
+}
+
+.mobile-member-number {
+    color: var(--primary-color);
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+/* Hide mobile action buttons on desktop */
+@media (min-width: 768px) {
+    .mobile-action-buttons {
+        display: none;
+    }
+    
     .floating-add-btn {
-        bottom: 30px;
+        bottom: 30px; /* Normal position on desktop */
         right: 30px;
     }
     

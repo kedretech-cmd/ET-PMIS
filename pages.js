@@ -53,12 +53,13 @@ Object.assign(ETMembershipSystem.prototype, {
                     <small>Membership System</small>
                 </div>
                 
-                <!-- Mobile Menu Toggle -->
-                <button class="mobile-menu-toggle" onclick="document.querySelector('.navbar-nav').classList.toggle('show')">
+                <!-- Mobile Hamburger Menu Toggle -->
+                <button class="mobile-menu-toggle" onclick="etpmis.toggleMobileMenu()">
                     <i class="fas fa-bars"></i>
                 </button>
                 
-                <div class="navbar-nav">
+                <!-- Navigation Menu -->
+                <div class="navbar-nav" id="navbar-nav">
                     <a href="#" data-page="dashboard" class="nav-link ${this.currentPage === 'dashboard' ? 'active' : ''}">
                         <i class="fas fa-tachometer-alt"></i> <span>Dashboard</span>
                     </a>
@@ -82,6 +83,7 @@ Object.assign(ETMembershipSystem.prototype, {
                         </a>
                     ` : ''}
                 </div>
+                
                 <div class="navbar-user">
                     <div class="user-info">
                         <div class="user-name">${this.currentUser.fullName}</div>
@@ -91,6 +93,45 @@ Object.assign(ETMembershipSystem.prototype, {
                         <i class="fas fa-sign-out-alt"></i> <span>Logout</span>
                     </button>
                 </div>
+            </nav>
+            
+            <!-- Mobile User Section (shown when menu is open) -->
+            <div class="mobile-user-section" id="mobile-user-section" style="display: none;">
+                <div class="mobile-user-info">
+                    <div class="mobile-user-name">${this.currentUser.fullName}</div>
+                    <div class="mobile-user-role">${this.currentUser.role}</div>
+                </div>
+                <button onclick="etpmis.logout()" class="btn btn-outline-light btn-sm">
+                    <i class="fas fa-sign-out-alt"></i> <span>Logout</span>
+                </button>
+            </div>
+            
+            <!-- Bottom Navigation for Mobile -->
+            <nav class="bottom-nav">
+                <a href="#" data-page="dashboard" class="bottom-nav-item ${this.currentPage === 'dashboard' ? 'active' : ''}">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#" data-page="members" class="bottom-nav-item ${this.currentPage === 'members' ? 'active' : ''}">
+                    <i class="fas fa-users"></i>
+                    <span>Members</span>
+                </a>
+                ${this.hasPermission('create') ? `
+                    <a href="#" data-page="add_member" class="bottom-nav-item ${this.currentPage === 'add_member' ? 'active' : ''}">
+                        <i class="fas fa-user-plus"></i>
+                        <span>Add</span>
+                    </a>
+                ` : ''}
+                <a href="#" data-page="reports" class="bottom-nav-item ${this.currentPage === 'reports' ? 'active' : ''}">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Reports</span>
+                </a>
+                ${this.hasPermission('manage_users') ? `
+                    <a href="#" data-page="admin_users" class="bottom-nav-item ${this.currentPage === 'admin_users' ? 'active' : ''}">
+                        <i class="fas fa-cog"></i>
+                        <span>Admin</span>
+                    </a>
+                ` : ''}
             </nav>
         `;
     },
@@ -212,10 +253,20 @@ Object.assign(ETMembershipSystem.prototype, {
                                 <span class="btn-text">Add Member</span>
                             </a>
                         ` : ''}
+                        ${this.hasPermission('create') ? `
+                            <button onclick="etpmis.downloadImportTemplate()" class="btn btn-info">
+                                <i class="fas fa-download"></i> 
+                                <span class="btn-text">Excel Template</span>
+                            </button>
+                            <button onclick="etpmis.importMembersFromCSV()" class="btn btn-warning">
+                                <i class="fas fa-upload"></i> 
+                                <span class="btn-text">Import Excel/CSV</span>
+                            </button>
+                        ` : ''}
                         ${this.hasPermission('export') ? `
                             <button onclick="etpmis.exportToExcel()" class="btn btn-success">
                                 <i class="fas fa-file-excel"></i> 
-                                <span class="btn-text">Export</span>
+                                <span class="btn-text">Export Excel</span>
                             </button>
                         ` : ''}
                     </div>
@@ -247,14 +298,42 @@ Object.assign(ETMembershipSystem.prototype, {
                     </div>
                 </div>
                 
-                <!-- Floating Add Button -->
-                ${this.hasPermission('create') ? `
-                    <div class="floating-add-btn">
-                        <a href="#" data-page="add_member" class="btn btn-primary btn-floating" title="Add New Member">
-                            <i class="fas fa-plus"></i>
-                        </a>
+                <!-- Mobile Action Buttons (Phone Only) -->
+                <div class="mobile-action-buttons">
+                    <button onclick="etpmis.showMobileActionMenu('view')" class="mobile-action-btn btn-view" title="View Member">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                    ${this.hasPermission('update') ? `
+                        <button onclick="etpmis.showMobileActionMenu('edit')" class="mobile-action-btn btn-edit" title="Edit Member">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                    ` : ''}
+                    ${this.hasPermission('delete') ? `
+                        <button onclick="etpmis.showMobileActionMenu('delete')" class="mobile-action-btn btn-delete" title="Delete Member">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    ` : ''}
+                </div>
+                
+                <!-- Mobile Member Selection Modal -->
+                <div id="mobile-member-modal" class="mobile-member-modal" style="display: none;">
+                    <div class="mobile-member-modal-content">
+                        <div class="mobile-member-modal-header">
+                            <h3 id="mobile-action-title">Select Member</h3>
+                            <button onclick="etpmis.closeMobileMemberModal()" class="mobile-modal-close">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div class="mobile-member-modal-body">
+                            <div class="mobile-member-search">
+                                <input type="text" id="mobile-member-search" placeholder="Search members..." class="form-control">
+                            </div>
+                            <div id="mobile-member-list" class="mobile-member-list">
+                                <!-- Member list will be populated here -->
+                            </div>
+                        </div>
                     </div>
-                ` : ''}
+                </div>
             </div>
         `;
     },

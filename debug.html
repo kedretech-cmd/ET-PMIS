@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ET-PMIS Debug</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .debug-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .error { color: red; }
+        .success { color: green; }
+        .info { color: blue; }
+        .debug-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        pre {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="debug-container">
+        <h1>🔧 ET-PMIS Debug Tool</h1>
+        <p>This tool will help identify and fix any errors in the application.</p>
+        
+        <div class="debug-section">
+            <h3>📋 System Check</h3>
+            <div id="system-check">Running checks...</div>
+        </div>
+        
+        <div class="debug-section">
+            <h3>📄 File Loading Test</h3>
+            <div id="file-check">Testing file loading...</div>
+        </div>
+        
+        <div class="debug-section">
+            <h3>🔍 JavaScript Errors</h3>
+            <div id="error-log">No errors detected yet...</div>
+        </div>
+        
+        <div class="debug-section">
+            <h3>🚀 Quick Actions</h3>
+            <button onclick="testApplication()" style="background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin: 5px;">
+                Test Application
+            </button>
+            <button onclick="clearStorage()" style="background: #dc3545; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin: 5px;">
+                Clear Storage
+            </button>
+            <button onclick="openMainApp()" style="background: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin: 5px;">
+                Open Main App
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let errorLog = [];
+        
+        // Capture all errors
+        window.addEventListener('error', function(e) {
+            const error = {
+                message: e.message,
+                filename: e.filename,
+                lineno: e.lineno,
+                colno: e.colno,
+                error: e.error ? e.error.toString() : 'Unknown error'
+            };
+            errorLog.push(error);
+            updateErrorLog();
+        });
+        
+        // Capture unhandled promise rejections
+        window.addEventListener('unhandledrejection', function(e) {
+            const error = {
+                message: 'Unhandled Promise Rejection: ' + e.reason,
+                filename: 'Promise',
+                lineno: 0,
+                colno: 0,
+                error: e.reason ? e.reason.toString() : 'Unknown promise error'
+            };
+            errorLog.push(error);
+            updateErrorLog();
+        });
+        
+        function updateErrorLog() {
+            const errorDiv = document.getElementById('error-log');
+            if (errorLog.length === 0) {
+                errorDiv.innerHTML = '<span class="success">✅ No errors detected</span>';
+            } else {
+                errorDiv.innerHTML = '<span class="error">❌ Errors found:</span><br>' +
+                    errorLog.map(err => `
+                        <pre>
+Message: ${err.message}
+File: ${err.filename}
+Line: ${err.lineno}:${err.colno}
+Error: ${err.error}
+                        </pre>
+                    `).join('');
+            }
+        }
+        
+        function runSystemCheck() {
+            const checkDiv = document.getElementById('system-check');
+            let results = [];
+            
+            // Check browser compatibility
+            results.push(`Browser: ${navigator.userAgent}`);
+            results.push(`Local Storage: ${typeof(Storage) !== "undefined" ? '✅ Supported' : '❌ Not supported'}`);
+            results.push(`JavaScript: ✅ Working`);
+            results.push(`Viewport: ${window.innerWidth}x${window.innerHeight}`);
+            
+            // Check for required APIs
+            results.push(`Fetch API: ${typeof fetch !== 'undefined' ? '✅ Supported' : '❌ Not supported'}`);
+            results.push(`Promise: ${typeof Promise !== 'undefined' ? '✅ Supported' : '❌ Not supported'}`);
+            results.push(`Vibration API: ${'vibrate' in navigator ? '✅ Supported' : '⚠️ Not supported'}`);
+            
+            checkDiv.innerHTML = results.map(r => `<div>${r}</div>`).join('');
+        }
+        
+        function testFileLoading() {
+            const fileDiv = document.getElementById('file-check');
+            let results = [];
+            
+            // Test if main files exist
+            const files = ['app.js', 'pages.js', 'interactions.js', 'styles.css'];
+            
+            Promise.all(files.map(file => 
+                fetch(file)
+                    .then(response => ({
+                        file: file,
+                        status: response.ok ? '✅ Found' : '❌ Not found',
+                        size: response.headers.get('content-length') || 'Unknown'
+                    }))
+                    .catch(error => ({
+                        file: file,
+                        status: '❌ Error: ' + error.message,
+                        size: 'N/A'
+                    }))
+            )).then(results => {
+                fileDiv.innerHTML = results.map(r => 
+                    `<div>${r.file}: ${r.status} (${r.size} bytes)</div>`
+                ).join('');
+            });
+        }
+        
+        function testApplication() {
+            const checkDiv = document.getElementById('system-check');
+            checkDiv.innerHTML = '<div class="info">🔄 Testing application...</div>';
+            
+            try {
+                // Clear any existing scripts first
+                const existingScripts = document.querySelectorAll('script[src*=".js"]');
+                existingScripts.forEach(script => script.remove());
+                
+                // Load scripts in sequence
+                loadScript('app.js')
+                    .then(() => loadScript('pages.js'))
+                    .then(() => loadScript('interactions.js'))
+                    .then(() => {
+                        setTimeout(() => {
+                            if (typeof ETMembershipSystem !== 'undefined') {
+                                checkDiv.innerHTML = '<div class="success">✅ All scripts loaded successfully!</div>';
+                                
+                                try {
+                                    // Test if global instance exists
+                                    if (window.etpmis) {
+                                        checkDiv.innerHTML += '<div class="success">✅ Global instance found!</div>';
+                                    } else {
+                                        checkDiv.innerHTML += '<div class="info">ℹ️ Creating global instance...</div>';
+                                        window.etpmis = new ETMembershipSystem();
+                                        checkDiv.innerHTML += '<div class="success">✅ Global instance created!</div>';
+                                    }
+                                    
+                                    // Test key functions
+                                    const testResults = [];
+                                    testResults.push(typeof etpmis.showMobileActionMenu === 'function' ? '✅ Mobile action buttons' : '❌ Mobile action buttons missing');
+                                    testResults.push(typeof etpmis.viewMember === 'function' ? '✅ View member' : '❌ View member missing');
+                                    testResults.push(typeof etpmis.editMember === 'function' ? '✅ Edit member' : '❌ Edit member missing');
+                                    testResults.push(typeof etpmis.deleteMember === 'function' ? '✅ Delete member' : '❌ Delete member missing');
+                                    testResults.push(typeof etpmis.exportToExcel === 'function' ? '✅ Export function' : '❌ Export function missing');
+                                    testResults.push(typeof etpmis.toggleMobileMenu === 'function' ? '✅ Mobile menu' : '❌ Mobile menu missing');
+                                    testResults.push(typeof etpmis.logout === 'function' ? '✅ Logout function' : '❌ Logout function missing');
+                                    
+                                    checkDiv.innerHTML += '<div class="info">📋 Function Tests:</div>';
+                                    testResults.forEach(result => {
+                                        checkDiv.innerHTML += `<div>${result}</div>`;
+                                    });
+                                    
+                                    checkDiv.innerHTML += '<div class="success">🎉 Application test completed!</div>';
+                                    
+                                } catch (e) {
+                                    checkDiv.innerHTML += '<div class="error">❌ Application test failed: ' + e.message + '</div>';
+                                }
+                            } else {
+                                checkDiv.innerHTML = '<div class="error">❌ ETMembershipSystem class not found after loading scripts</div>';
+                            }
+                        }, 1000);
+                    })
+                    .catch(error => {
+                        checkDiv.innerHTML = '<div class="error">❌ Script loading failed: ' + error.message + '</div>';
+                    });
+                
+            } catch (error) {
+                checkDiv.innerHTML = '<div class="error">❌ Test failed: ' + error.message + '</div>';
+            }
+        }
+        
+        function loadScript(src) {
+            return new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = src;
+                script.onload = resolve;
+                script.onerror = () => reject(new Error(`Failed to load ${src}`));
+                document.head.appendChild(script);
+            });
+        }
+        
+        function clearStorage() {
+            try {
+                localStorage.clear();
+                sessionStorage.clear();
+                document.getElementById('system-check').innerHTML = '<div class="success">✅ Storage cleared successfully</div>';
+            } catch (error) {
+                document.getElementById('system-check').innerHTML = '<div class="error">❌ Failed to clear storage: ' + error.message + '</div>';
+            }
+        }
+        
+        function openMainApp() {
+            window.open('index.html', '_blank');
+        }
+        
+        // Run initial checks
+        document.addEventListener('DOMContentLoaded', function() {
+            runSystemCheck();
+            testFileLoading();
+            updateErrorLog();
+        });
+    </script>
+</body>
+</html>
